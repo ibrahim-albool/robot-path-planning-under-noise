@@ -4,7 +4,6 @@ import numpy as np
 
 class RobotEnv:
     def __init__(self, dynamics_randomization=False):
-        self.vis = None
         self.control_engine = RobotControlEngine(self, dynamics_randomization)
 
     def step(self, action):
