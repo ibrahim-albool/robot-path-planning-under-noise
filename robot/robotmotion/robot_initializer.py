@@ -18,6 +18,10 @@ class RobotInitializer:
         env.simulator_max_x = 7.
         env.simulator_max_y = 7.
 
+        env.starting_location_sampling_min_radius = 0.5
+        env.starting_location_sampling_max_radius = 5.0
+        env.starting_location_polar_angle_range = 2 * np.pi
+        env.starting_location_robot_yaw_range = 2 * np.pi
 
         # plant states
         # distance between wheels
@@ -29,21 +33,19 @@ class RobotInitializer:
         env.number_of_steps = int(env.termination_time/env.sampling_time)
         env.number_of_agents = 1
 
-        env.final_desired_x = 10.
-        env.final_desired_y = 10.
+        env.final_desired_x = 0.
+        env.final_desired_y = 0.
 
-        env.x = 0
-        env.y = 0
-        env.theta = 0
+        env.x, env.y, env.theta = self.sample_starting_location()
 
-        env.x_o = 0
-        env.y_o = 0
-        env.theta_o = 0
+        env.x_o = env.x
+        env.y_o = env.y
+        env.theta_o = env.theta
 
 
         env.init_distance_sq = (env.final_desired_x - env.x) ** 2 + (env.final_desired_y - env.y) ** 2
         env.distance_from_destination = env.init_distance_sq
-        env.destination_thresh_radius = 0.15
+        env.destination_thresh_radius = 0.05
 
         env.x_e = 0
         env.y_e = 0
@@ -67,17 +69,14 @@ class RobotInitializer:
         env.counter = 0
 
 
-
     def reset(self):
         env = self.env
 
-        env.x = 0
-        env.y = 0
-        env.theta = 0
+        env.x, env.y, env.theta = self.sample_starting_location()
 
-        env.x_o = 0
-        env.y_o = 0
-        env.theta_o = 0
+        env.x_o = env.x
+        env.y_o = env.y
+        env.theta_o = env.theta
 
         env.init_distance_sq = (env.final_desired_x - env.x) ** 2 + (env.final_desired_y - env.y) ** 2
         env.distance_from_destination = env.init_distance_sq
@@ -95,7 +94,13 @@ class RobotInitializer:
         env.counter = 0
 
 
-        env.final_desired_x = 0.5
-        env.final_desired_y = 0.5
-
         return env.control_engine.get_full_state()
+
+    def sample_starting_location(self):
+        env = self.env
+        r_polar, theta_polar, yaw = np.random.random(3)
+        r_polar = env.starting_location_sampling_min_radius + r_polar * (
+                env.starting_location_sampling_max_radius - env.starting_location_sampling_min_radius)
+        theta_polar *= env.starting_location_polar_angle_range
+        yaw *= env.starting_location_robot_yaw_range
+        return r_polar * np.cos(theta_polar), r_polar * np.sin(theta_polar), yaw

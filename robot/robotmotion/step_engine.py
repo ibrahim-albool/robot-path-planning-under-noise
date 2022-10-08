@@ -103,6 +103,7 @@ class RobotControlEngine:
 
     def dynamics(self, x, u, include_disturbance=False):
         env = self.env
+        # u = np.array([0.5,0.5])
         u = u.reshape(-1, 2)
         u_ = u
         if include_disturbance:
@@ -153,7 +154,7 @@ class RobotControlEngine:
         # print("error " +str(errors[0]))
 
         # print("exp reward " + str(reward))
-        reward = np.sum(reward)  + edge_penalty + reaching_reward #- 0.5 * env.counter / env.number_of_steps
+        reward = np.sum(reward) + edge_penalty + reaching_reward - 0.1  # * env.counter / env.number_of_steps
         # print("reward " + str(reward))
         return reward
 
