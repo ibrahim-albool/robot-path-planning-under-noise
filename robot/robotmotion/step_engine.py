@@ -159,6 +159,7 @@ class RobotControlEngine:
     def normalize_angle(self, theta):
         return theta % (2 * np.pi)
 
+    # should be trained with a 1.0 discount factor
     def reward(self):
         env = self.env
         # errors = np.array([env.distance_from_destination,
