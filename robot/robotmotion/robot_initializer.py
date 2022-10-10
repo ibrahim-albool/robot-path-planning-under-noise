@@ -10,7 +10,7 @@ class RobotInitializer:
     def initialize(self, dynamics_randomization):
         env = self.env
 
-        state_est_size = 5
+        state_est_size = 9
         env.observation_space = np.zeros(state_est_size)
         env.action_space = np.zeros(2)
 
@@ -19,7 +19,7 @@ class RobotInitializer:
         env.simulator_max_y = 7.
 
         env.starting_location_sampling_min_radius = 0.5
-        env.starting_location_sampling_max_radius = 5.0
+        env.starting_location_sampling_max_radius = 1.5
         env.starting_location_polar_angle_range = 2 * np.pi
         env.starting_location_robot_yaw_range = 2 * np.pi
 
@@ -30,7 +30,7 @@ class RobotInitializer:
         env.sampling_time = 1e-2
         # simulation time
         env.termination_time = 30.0
-        env.number_of_steps = int(env.termination_time/env.sampling_time)
+        env.number_of_steps = int(env.termination_time / env.sampling_time)
         env.number_of_agents = 1
 
         env.final_desired_x = 0.
@@ -42,6 +42,8 @@ class RobotInitializer:
         env.y_o = env.y
         env.theta_o = env.theta
 
+        env.x_dot, env.y_dot, env.theta_dot = 0., 0., 0.
+        env.x_dot_o, env.y_dot_o, env.theta_dot_o = env.x_dot, env.y_dot, env.theta_dot
 
         env.init_distance_sq = (env.final_desired_x - env.x) ** 2 + (env.final_desired_y - env.y) ** 2
         env.distance_from_destination = env.init_distance_sq
@@ -60,14 +62,14 @@ class RobotInitializer:
         env.inp_vars = [0.001, 0.001]
         # env.inp_vars = [0.03, 0.03]
 
-        env.include_input_disturbance = True
+        env.include_input_disturbance = False
+        env.include_output_disturbance = False
 
-        #history
-        env.x_hist = [[env.x, env.y, env.theta]]
+        # history
+        env.x_hist = [[env.x, env.y, env.theta, env.x_dot, env.y_dot, env.theta_dot]]
         env.x_obs_hist = []
 
         env.counter = 0
-
 
     def reset(self):
         env = self.env
@@ -78,6 +80,9 @@ class RobotInitializer:
         env.y_o = env.y
         env.theta_o = env.theta
 
+        env.x_dot, env.y_dot, env.theta_dot = 0., 0., 0.
+        env.x_dot_o, env.y_dot_o, env.theta_dot_o = env.x_dot, env.y_dot, env.theta_dot
+
         env.init_distance_sq = (env.final_desired_x - env.x) ** 2 + (env.final_desired_y - env.y) ** 2
         env.distance_from_destination = env.init_distance_sq
 
@@ -87,12 +92,15 @@ class RobotInitializer:
         env.u_l = 0
         env.u_r = 0
 
-        #history
-        env.x_hist = [[env.x, env.y, env.theta]]
+        # history
+        env.x_hist = [[env.x, env.y, env.theta, env.x_dot, env.y_dot, env.theta_dot]]
         env.x_obs_hist = []
 
-        env.counter = 0
+        env.reward_hist = []
+        env.return_hist = []
+        env.distance_from_destination_hist = []
 
+        env.counter = 0
 
         return env.control_engine.get_full_state()
 
@@ -103,4 +111,4 @@ class RobotInitializer:
                 env.starting_location_sampling_max_radius - env.starting_location_sampling_min_radius)
         theta_polar *= env.starting_location_polar_angle_range
         yaw *= env.starting_location_robot_yaw_range
-        return r_polar * np.cos(theta_polar), r_polar * np.sin(theta_polar), yaw
+        return 2.5, 2.5, 0.  # r_polar * np.cos(theta_polar), r_polar * np.sin(theta_polar), yaw
