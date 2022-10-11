@@ -35,7 +35,7 @@ class RobotInitializer:
         env.obstacle_location_radius_around_destination = 1.5
         env.obstacle_location_polar_angle_range = 2 * np.pi
         env.obstacle_fatal_zone_radius = 0.15
-        env.obstacle_rotation_velocity = 20 # rotations per minutes
+        env.obstacle_rotation_velocity = 30 # rotations per minutes
         env.obstacle_rotation_velocity = env.obstacle_rotation_velocity/60.*2*np.pi * env.sampling_time
         env.static_obstacle = True
 

@@ -110,6 +110,9 @@ class RobotControlEngine:
             else:
                 env.x_obs_hist.append([env.x, env.y, env.theta, env.x_dot, env.y_dot, env.theta_dot])
 
+        if not env.static_obstacle:
+            self.move_obstacle()
+
         env.u_l, env.u_r = u
 
         env.x, env.y, env.theta, env.x_dot, env.y_dot, env.theta_dot = self.dynamics([env.x, env.y, env.theta], u,
@@ -125,14 +128,13 @@ class RobotControlEngine:
         env.distance_from_destination = np.linalg.norm([env.x_e, env.y_e])
         env.distance_from_obstacle = np.linalg.norm([env.obstacle_x_location - env.x, env.obstacle_y_location - env.y])
 
-        if env.distance_from_destination < env.obstacle_location_radius_around_destination and env.entered_danger_radius == False:
+        if env.distance_from_destination < env.obstacle_location_radius_around_destination + env.obstacle_fatal_zone_radius and env.entered_danger_radius == False:
             env.entered_danger_radius = True
             env.x_location_of_obstacle_when_agent_in_danger_radius = env.obstacle_x_location
             env.y_location_of_obstacle_when_agent_in_danger_radius = env.obstacle_y_location
 
 
-        if not env.static_obstacle:
-            self.move_obstacle()
+
 
         env.counter += 1
 
@@ -270,15 +272,15 @@ class RobotControlEngine:
         plt.title('Real Angle')
         plt.plot(x_obs_hist[:, 2])
 
-        plt.figure('Reward')
-        plt.subplot(311)
-        plt.title('Instant Reward')
-        plt.plot(env.reward_hist)
-        plt.subplot(312)
-        plt.title('Accumulative reward')
-        plt.plot(env.return_hist)
-        plt.subplot(313)
-        plt.title('Distance from Destination')
-        plt.plot(env.distance_from_destination_hist)
+        # plt.figure('Reward')
+        # plt.subplot(311)
+        # plt.title('Instant Reward')
+        # plt.plot(env.reward_hist)
+        # plt.subplot(312)
+        # plt.title('Accumulative reward')
+        # plt.plot(env.return_hist)
+        # plt.subplot(313)
+        # plt.title('Distance from Destination')
+        # plt.plot(env.distance_from_destination_hist)
 
         plt.show()
