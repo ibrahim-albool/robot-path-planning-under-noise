@@ -24,11 +24,11 @@ class RobotControlEngine:
 
         # reward = 0.9 * np.exp(
         #     - (self.distance_from_destination**2) * 1)
-        reward = 1/ (1+self.distance_from_destination)
-        # obs = -5*np.exp(-(self.obstacle ** 2) * 1)
+        reward = 1 / (1 + self.distance_from_destination)
+        obs = -1 / (1 + self.obstacle)
         # obs[obs > -0.8] = 0.
         # print()
-        # reward += obs
+        reward += obs
 
         # print("error " +str(errors[0]))
 

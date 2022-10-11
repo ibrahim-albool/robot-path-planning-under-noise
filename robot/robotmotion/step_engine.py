@@ -19,6 +19,7 @@ class RobotControlEngine:
         # Early termination
         done = self.touched_the_edges() or \
                env.distance_from_destination < env.destination_thresh_radius or \
+               env.distance_from_obstacle < env.obstacle_fatal_zone_radius or \
                env.counter > env.number_of_steps
 
         # print("edges " + str(self.touched_the_edges()))
@@ -121,7 +122,17 @@ class RobotControlEngine:
         env.x_o, env.y_o, env.theta_o, env.x_dot_o, env.y_dot_o, env.theta_dot_o = env.x_obs_hist[-1]
         env.x_e = env.final_desired_x - env.x_o
         env.y_e = env.final_desired_y - env.y_o
-        env.distance_from_destination = np.sqrt(env.x_e ** 2 + env.y_e ** 2)
+        env.distance_from_destination = np.linalg.norm([env.x_e, env.y_e])
+        env.distance_from_obstacle = np.linalg.norm([env.obstacle_x_location - env.x, env.obstacle_y_location - env.y])
+
+        if env.distance_from_destination < env.obstacle_location_radius_around_destination and env.entered_danger_radius == False:
+            env.entered_danger_radius = True
+            env.x_location_of_obstacle_when_agent_in_danger_radius = env.obstacle_x_location
+            env.y_location_of_obstacle_when_agent_in_danger_radius = env.obstacle_y_location
+
+
+        if not env.static_obstacle:
+            self.move_obstacle()
 
         env.counter += 1
 
@@ -165,18 +176,22 @@ class RobotControlEngine:
     # should be trained with a 1.0 discount factor
     def reward(self):
         env = self.env
-
-        reaching_reward = 1 / (1 + env.distance_from_destination)
+        time_discount = -1.0
+        goal_reward = 1 / (1 + env.distance_from_destination)
         if env.distance_from_destination < env.destination_thresh_radius:
-            reaching_reward = 5000.
-        reward = reaching_reward - 1.0
+            goal_reward = 5000.
+        obstacle_reward = -0.1 / (1 + env.distance_from_obstacle)
+        if env.distance_from_obstacle < env.obstacle_fatal_zone_radius:
+            obstacle_reward = -1000.
+
+        reward = goal_reward + obstacle_reward + time_discount
 
         env.reward_hist.append(reward)
         env.distance_from_destination_hist.append(env.distance_from_destination)
         if len(env.return_hist) == 0:
             env.return_hist.append(reward)
         else:
-            env.return_hist.append(reward * (1.0) ** env.counter + env.return_hist[-1])
+            env.return_hist.append(reward + env.return_hist[-1])
 
         return reward
 
@@ -186,20 +201,36 @@ class RobotControlEngine:
             env.x_o + env.simulator_max_x) < threshold or np.abs(
             env.y_o - env.simulator_max_y) < threshold or np.abs(env.y_o + env.simulator_max_y) < threshold
 
+    def move_obstacle(self):
+        env = self.env
+        r_polar = env.obstacle_location_radius_around_destination
+        env.obstacle_theta_polar += env.obstacle_rotation_velocity
+        env.obstacle_x_location, env.obstacle_y_location = r_polar * np.cos(env.obstacle_theta_polar), r_polar * np.sin(
+            env.obstacle_theta_polar)
+        env.obstacle_location_history.append([env.obstacle_x_location, env.obstacle_y_location])
+
     def plot_curves(self):
         env = self.env
         import matplotlib.pyplot as plt
 
         x_hist = np.array(env.x_hist)
         x_obs_hist = np.array(env.x_obs_hist)
+        obstacle_location_history = np.array(env.obstacle_location_history)
 
-        t = np.linspace(0, 2 * np.pi, 100)
-        x_higher_reward = 0.35 * np.cos(t)
-        y_higher_reward = 0.35 * np.sin(t)
+
+
+
+        t = np.linspace(0, 2 * np.pi, 25)
+        x_obstacle = env.obstacle_fatal_zone_radius * np.cos(t) + env.obstacle_x_location
+        y_obstacle = env.obstacle_fatal_zone_radius * np.sin(t) + env.obstacle_y_location
+        x_obstacle_when_agent_entered = None
+        y_obstacle_when_agent_entered = None
         x_thresh = env.destination_thresh_radius * np.cos(t)
         y_thresh = env.destination_thresh_radius * np.sin(t)
 
-
+        if env.x_location_of_obstacle_when_agent_in_danger_radius != 0. and env.y_location_of_obstacle_when_agent_in_danger_radius != 0.:
+            x_obstacle_when_agent_entered = env.obstacle_fatal_zone_radius * np.cos(t) + env.x_location_of_obstacle_when_agent_in_danger_radius
+            y_obstacle_when_agent_entered = env.obstacle_fatal_zone_radius * np.sin(t) + env.y_location_of_obstacle_when_agent_in_danger_radius
 
         plt.figure('Robot\'s path')
 
@@ -207,16 +238,24 @@ class RobotControlEngine:
         plt.title('Real Position')
         plt.plot(x_hist[:, 0], x_hist[:, 1])
         plt.plot(x_hist[:10, 0], x_hist[:10, 1])
-        plt.plot(x_higher_reward, y_higher_reward)
         plt.plot(x_thresh, y_thresh)
+        plt.plot(x_obstacle, y_obstacle,linewidth=2.5)
+        if not env.static_obstacle:
+            plt.plot(obstacle_location_history[:, 0], obstacle_location_history[:, 1])
+            if x_obstacle_when_agent_entered is not None:
+                plt.scatter(x_obstacle_when_agent_entered, y_obstacle_when_agent_entered,s=5, c='y')
 
 
         plt.subplot(323)
         plt.title('Real Position')
         plt.plot(x_obs_hist[:, 0], x_obs_hist[:, 1])
         plt.plot(x_obs_hist[:10, 0], x_obs_hist[:10, 1])
-        plt.plot(x_higher_reward, y_higher_reward)
         plt.plot(x_thresh, y_thresh)
+        plt.plot(x_obstacle, y_obstacle,linewidth=2.5)
+        if not env.static_obstacle:
+            plt.plot(obstacle_location_history[:, 0], obstacle_location_history[:, 1])
+            if x_obstacle_when_agent_entered is not None:
+                plt.scatter(x_obstacle_when_agent_entered, y_obstacle_when_agent_entered,s=5, c='y')
 
 
         plt.subplot(322)
