@@ -11,8 +11,23 @@ class RobotControlEngine:
         # self.xx = np.matmul(np.arange(-7, 7.1, 0.01).reshape(-1,1),np.ones_like(np.arange(-7, 7.1, 0.01)).reshape(1,-1))
         # self.yy = self.xx.T
         self.distance_from_destination = np.sqrt(np.square(self.xx) + np.square(self.yy))
-        self.obstacle = np.sqrt(np.square(self.xx+2.) + np.square(self.yy+2.))
+        obstacle_locations = self.sample_obstacle_locations()
+        self.obstacles = [
+            np.sqrt(np.square(self.xx + obstacle_locations[i, 0]) + np.square(self.yy + obstacle_locations[i, 1])) for i
+            in range(3)]
         self.rewards = self.reward()
+
+    def sample_obstacle_locations(self):
+        r_polar = 1.5
+        theta_polar = np.random.random()
+        theta_polar *= 2*np.pi
+        theta_polar = theta_polar + np.linspace(0, 2 * np.pi * (1 - 1 / 3),
+                                                              3)
+        x_locations = r_polar * np.cos(theta_polar)
+        y_locations = r_polar * np.sin(theta_polar)
+        x_locations = x_locations.reshape(-1, 1)
+        y_locations = y_locations.reshape(-1, 1)
+        return np.concatenate((x_locations, y_locations), axis=1)
 
     def reward(self):
         edge_penalty = 0.
@@ -25,10 +40,12 @@ class RobotControlEngine:
         # reward = 0.9 * np.exp(
         #     - (self.distance_from_destination**2) * 1)
         reward = 1 / (1 + self.distance_from_destination)
-        obs = -1 / (1 + self.obstacle)
+        obs = np.zeros_like(reward)
+        for i in range(3):
+            obs += -0.8 / (1 + self.obstacles[i])
         # obs[obs > -0.8] = 0.
         # print()
-        reward += obs
+        reward += obs - 1
 
         # print("error " +str(errors[0]))
 
@@ -56,7 +73,7 @@ next_x = current_x
 next_y = current_y
 directions = [[-2, -2], [-1, -2], [0, -2], [1, -2], [2, -2], [2, -1], [2, 0], [2, 1], [2, 2], [1, 2], [0, 2], [-1, 2],
               [-2, 2], [-2, 1], [-2, 0], [-2, -1]]
-print(robot.rewards.shape)
+
 while counter < 20000 and (current_x != 705 or current_y != 705):
     for i in directions:
         if current_reward <= robot.rewards[current_x + i[0],current_y + i[1]]:
@@ -69,10 +86,10 @@ while counter < 20000 and (current_x != 705 or current_y != 705):
     counter += 1
     # print(counter)
 path = np.array(path)
-robot.rewards[path[:, 0],path[:, 1]] = 0.99
+# robot.rewards[path[:, 0],path[:, 1]] = 0.99
 
 import matplotlib.pyplot as plt
-print(path.shape)
+
 #
 # print(robot.rewards[path[:, 1],path[:, 0]])
 h = plt.contourf(robot.x, robot.y, robot.rewards)

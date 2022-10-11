@@ -10,7 +10,7 @@ class RobotInitializer:
     def initialize(self, dynamics_randomization):
         env = self.env
 
-        state_est_size = 9
+        state_est_size = 11
         env.observation_space = np.zeros(state_est_size)
         env.action_space = np.zeros(2)
 
@@ -35,9 +35,12 @@ class RobotInitializer:
         env.obstacle_location_radius_around_destination = 1.5
         env.obstacle_location_polar_angle_range = 2 * np.pi
         env.obstacle_fatal_zone_radius = 0.15
-        env.obstacle_rotation_velocity = 30 # rotations per minutes
+        env.obstacle_rotation_velocity = 6 # rotations per minutes
         env.obstacle_rotation_velocity = env.obstacle_rotation_velocity/60.*2*np.pi * env.sampling_time
         env.static_obstacle = True
+        env.max_number_of_obstacles = 8
+        env.number_of_obstacles = 3# int(np.round(1 + np.random.random() * (env.max_number_of_obstacles - 1)))
+
 
         # plant states
 
@@ -45,7 +48,7 @@ class RobotInitializer:
         env.final_desired_x = 0.
         env.final_desired_y = 0.
 
-        env.obstacle_x_location, env.obstacle_y_location = self.sample_obstacle_location()
+        env.obstacle_locations = self.sample_obstacle_locations()
         env.x, env.y, env.theta = self.sample_starting_location()
 
         env.x_o = env.x
@@ -55,8 +58,10 @@ class RobotInitializer:
         env.x_dot, env.y_dot, env.theta_dot = 0., 0., 0.
         env.x_dot_o, env.y_dot_o, env.theta_dot_o = env.x_dot, env.y_dot, env.theta_dot
 
-        env.distance_from_destination = np.linalg.norm([env.final_desired_x - env.x, env.final_desired_y - env.y])
-        env.distance_from_obstacle = np.linalg.norm([env.obstacle_x_location - env.x, env.obstacle_y_location - env.y])
+        env.distance_from_destination = np.linalg.norm([env.final_desired_x - env.x_o, env.final_desired_y - env.y_o])
+
+        env.distances_from_obstacles = np.linalg.norm(env.obstacle_locations - np.array([env.x_o, env.y_o]).reshape(1, -1),
+                                                      axis=1)
         env.destination_thresh_radius = 0.15
 
         env.x_e = 0
@@ -79,12 +84,16 @@ class RobotInitializer:
         env.x_hist = [[env.x, env.y, env.theta, env.x_dot, env.y_dot, env.theta_dot]]
         env.x_obs_hist = []
 
+        env.obstacle_collision = False
+
         env.counter = 0
 
     def reset(self):
         env = self.env
 
-        env.obstacle_x_location, env.obstacle_y_location = self.sample_obstacle_location()
+        env.number_of_obstacles = 3 #int(np.round(1 + np.random.random() * (env.max_number_of_obstacles - 1)))
+
+        env.obstacle_locations = self.sample_obstacle_locations()
         env.x, env.y, env.theta = self.sample_starting_location()
 
         env.x_o = env.x
@@ -94,8 +103,10 @@ class RobotInitializer:
         env.x_dot, env.y_dot, env.theta_dot = 0., 0., 0.
         env.x_dot_o, env.y_dot_o, env.theta_dot_o = env.x_dot, env.y_dot, env.theta_dot
 
-        env.distance_from_destination = np.linalg.norm([env.final_desired_x - env.x, env.final_desired_y - env.y])
-        env.distance_from_obstacle = np.linalg.norm([env.obstacle_x_location - env.x, env.obstacle_y_location - env.y])
+        env.distance_from_destination = np.linalg.norm([env.final_desired_x - env.x_o, env.final_desired_y - env.y_o])
+
+        env.distances_from_obstacles = np.linalg.norm(env.obstacle_locations - np.array([env.x_o, env.y_o]).reshape(1, -1),
+                                                      axis=1)
 
         env.x_e = 0
         env.y_e = 0
@@ -120,28 +131,37 @@ class RobotInitializer:
         env.x_location_of_obstacle_when_agent_in_danger_radius = 0.
         env.y_location_of_obstacle_when_agent_in_danger_radius = 0.
 
+        env.obstacle_collision = False
+
         env.counter = 0
 
         return env.control_engine.get_full_state()
 
+    # Initiates the location of the sample in polar coordinate system avoiding the orbit of the random obstacles.
+    # Agent is located either inside the obstacles threat region or outside it.
     def sample_starting_location(self):
         env = self.env
         yaw = np.random.random()
         yaw *= env.starting_location_robot_yaw_range
-        x, y = env.obstacle_x_location, env.obstacle_y_location
-        while np.linalg.norm(
-                [x - env.obstacle_x_location, y - env.obstacle_y_location]) < env.obstacle_fatal_zone_radius:
-            r_polar, theta_polar = np.random.random(2)
-            r_polar = env.starting_location_sampling_min_radius + r_polar * (
-                    env.starting_location_sampling_max_radius - env.starting_location_sampling_min_radius)
-            theta_polar *= env.starting_location_polar_angle_range
-            x, y = r_polar * np.cos(theta_polar), r_polar * np.sin(theta_polar)
+        r_polar, theta_polar = np.random.random(2)
+        r_polar = env.starting_location_sampling_min_radius + r_polar * (
+                env.starting_location_sampling_max_radius - env.starting_location_sampling_min_radius - env.obstacle_fatal_zone_radius * 2)
+        if r_polar >= env.obstacle_location_radius_around_destination - env.obstacle_fatal_zone_radius:
+            r_polar += 2 * env.obstacle_fatal_zone_radius
+        theta_polar *= env.starting_location_polar_angle_range
+        x, y = r_polar * np.cos(theta_polar), r_polar * np.sin(theta_polar)
         return x, y, yaw
 
-    def sample_obstacle_location(self):
+    def sample_obstacle_locations(self):
         env = self.env
         r_polar = env.obstacle_location_radius_around_destination
-        theta_polar = np.random.random()
+        theta_polar = 0. #np.random.random()
         theta_polar *= env.obstacle_location_polar_angle_range
-        env.obstacle_theta_polar = theta_polar
-        return r_polar * np.cos(theta_polar), r_polar * np.sin(theta_polar)
+        env.obstacle_location_theta_zero = theta_polar
+        env.obstacle_thetas_polar = theta_polar + np.linspace(0, 2 * np.pi * (1 - 1 / env.number_of_obstacles),
+                                                              env.number_of_obstacles)
+        x_locations = r_polar * np.cos(env.obstacle_thetas_polar)
+        y_locations = r_polar * np.sin(env.obstacle_thetas_polar)
+        x_locations = x_locations.reshape(-1, 1)
+        y_locations = y_locations.reshape(-1, 1)
+        return np.concatenate((x_locations, y_locations), axis=1)
