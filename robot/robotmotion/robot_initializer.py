@@ -19,7 +19,7 @@ class RobotInitializer:
         env.simulator_max_y = 7.
 
         env.starting_location_sampling_min_radius = 0.5
-        env.starting_location_sampling_max_radius = 1.5
+        env.starting_location_sampling_max_radius = 3.0
         env.starting_location_polar_angle_range = 2 * np.pi
         env.starting_location_robot_yaw_range = 2 * np.pi
 
@@ -27,7 +27,7 @@ class RobotInitializer:
         # distance between wheels
         env.d = 0.1
         # sampling time
-        env.sampling_time = 1e-2
+        env.sampling_time = 1e-1
         # simulation time
         env.termination_time = 30.0
         env.number_of_steps = int(env.termination_time / env.sampling_time)
@@ -47,7 +47,7 @@ class RobotInitializer:
 
         env.init_distance_sq = (env.final_desired_x - env.x) ** 2 + (env.final_desired_y - env.y) ** 2
         env.distance_from_destination = env.init_distance_sq
-        env.destination_thresh_radius = 0.05
+        env.destination_thresh_radius = 0.15
 
         env.x_e = 0
         env.y_e = 0
@@ -111,4 +111,4 @@ class RobotInitializer:
                 env.starting_location_sampling_max_radius - env.starting_location_sampling_min_radius)
         theta_polar *= env.starting_location_polar_angle_range
         yaw *= env.starting_location_robot_yaw_range
-        return 2.5, 2.5, 0.  # r_polar * np.cos(theta_polar), r_polar * np.sin(theta_polar), yaw
+        return r_polar * np.cos(theta_polar), r_polar * np.sin(theta_polar), yaw

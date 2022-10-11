@@ -25,11 +25,14 @@ class RobotControlEngine:
         # print("dis " + str(env.distance_from_destination < env.destination_thresh_radius))
         # print("time " + str(env.counter > env.number_of_steps))
 
+
+        reward = self.reward()
+
+
         # show the plots
         if done:
             self.plot_curves()
 
-        reward = self.reward()
 
         return self.get_full_state(), reward, done, {}
 
@@ -85,7 +88,7 @@ class RobotControlEngine:
                              0.])
         states = np.clip(states, clip_min, clip_max)
         states = states * gain + offset
-
+        # print(states)
         return states
 
     def fill_in_gains(self, actions):
@@ -162,42 +165,11 @@ class RobotControlEngine:
     # should be trained with a 1.0 discount factor
     def reward(self):
         env = self.env
-        # errors = np.array([env.distance_from_destination,
-        #                    (env.u_l + env.u_r) ** 2,
-        #                    env.theta_dot ** 2])
-        # weights = np.array([0.3,
-        #                     1,
-        #                     0.1])
-        # # weights = np.array([1.0,
-        # #                     0.05,
-        # #                     0.1])
-        #
-        # exp_weights = np.array([0.8,
-        #                         0.1,
-        #                         0.0])
-        rotate_penalty = 0.
-        if np.abs(env.theta_dot) > 1.5:
-            rotate_penalty = - 0.5 * env.theta_dot ** 2
 
-
-        edge_penalty = 0.
         reaching_reward = 1 / (1 + env.distance_from_destination)
-        if self.touched_the_edges():
-            edge_penalty = -100
-        if env.distance_from_destination < 0.35:
-            reaching_reward = 2 * np.exp(-5 * env.distance_from_destination) + 0.4002
-            # reaching_reward = np.exp(-env.theta_dot ** 2) / (0.01 + env.distance_from_destination)
-        # elif env.distance_from_destination < 0.75:
-        #     reaching_reward += 3*np.exp(-1 * env.distance_from_destination ** 2)
-        # reward = exp_weights * np.exp(- errors * weights)
-        # reward = - errors * weights
-        # print("error " +str(errors[0]))
-
-        # print("exp reward " + str(reward))
-
-        # reward = (np.sum(reward) + reaching_reward)*3.2 + edge_penalty - 1 #+ rotate_penalty
-        reward = reaching_reward - 0.1 + rotate_penalty
-        # print("reward " + str(reward))
+        if env.distance_from_destination < env.destination_thresh_radius:
+            reaching_reward = 5000.
+        reward = reaching_reward - 1.0
 
         env.reward_hist.append(reward)
         env.distance_from_destination_hist.append(env.distance_from_destination)
