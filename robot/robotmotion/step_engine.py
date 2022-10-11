@@ -49,7 +49,11 @@ class RobotControlEngine:
             env.x_dot_o,
             env.y_dot_o,
             env.theta_dot_o,
-            env.counter/env.number_of_steps
+            env.counter/env.number_of_steps,
+            env.obstacle_x_location,
+            env.obstacle_y_location,
+            env.obstacle_x_dot,
+            env.obstacle_y_dot
         ])
         gain = np.array([1 / (2 * env.simulator_max_x),
                          1 / (2 * env.simulator_max_y),
@@ -59,7 +63,11 @@ class RobotControlEngine:
                          0.1,
                          0.1,
                          0.1,
-                         1.0])
+                         1.0,
+                         1 / (2 * env.simulator_max_x),
+                         1 / (2 * env.simulator_max_y),
+                         0.1,
+                         0.1])
         offset = np.array([0.5,
                            0.5,
                            0.0,
@@ -68,7 +76,11 @@ class RobotControlEngine:
                            0.5,
                            0.5,
                            0.5,
-                           0.])
+                           0.,
+                           0.5,
+                           0.5,
+                           0.5,
+                           0.5])
         clip_max = np.array([env.simulator_max_x,
                              env.simulator_max_y,
                              2 * np.pi,
@@ -77,7 +89,11 @@ class RobotControlEngine:
                              5.0,
                              5.0,
                              5.0,
-                             1.0])
+                             1.0,
+                             env.simulator_max_x,
+                             env.simulator_max_y,
+                             5.0,
+                             5.0])
         clip_min = np.array([-env.simulator_max_x,
                              -env.simulator_max_y,
                              0.,
@@ -86,7 +102,11 @@ class RobotControlEngine:
                              -5.0,
                              -5.0,
                              -5.0,
-                             0.])
+                             0.,
+                             -env.simulator_max_x,
+                             -env.simulator_max_y,
+                             -5.0,
+                             -5.0])
         states = np.clip(states, clip_min, clip_max)
         states = states * gain + offset
         # print(states)
@@ -206,9 +226,10 @@ class RobotControlEngine:
     def move_obstacle(self):
         env = self.env
         r_polar = env.obstacle_location_radius_around_destination
-        env.obstacle_theta_polar += env.obstacle_rotation_velocity
+        env.obstacle_theta_polar += env.obstacle_rotation_velocity_step
         env.obstacle_x_location, env.obstacle_y_location = r_polar * np.cos(env.obstacle_theta_polar), r_polar * np.sin(
             env.obstacle_theta_polar)
+        env.obstacle_x_dot, env.obstacle_y_dot = -env.obstacle_y_location * env.obstacle_omega, env.obstacle_x_location * env.obstacle_omega
         env.obstacle_location_history.append([env.obstacle_x_location, env.obstacle_y_location])
 
     def plot_curves(self):

@@ -10,7 +10,7 @@ class RobotInitializer:
     def initialize(self, dynamics_randomization):
         env = self.env
 
-        state_est_size = 9
+        state_est_size = 13
         env.observation_space = np.zeros(state_est_size)
         env.action_space = np.zeros(2)
 
@@ -35,9 +35,10 @@ class RobotInitializer:
         env.obstacle_location_radius_around_destination = 1.5
         env.obstacle_location_polar_angle_range = 2 * np.pi
         env.obstacle_fatal_zone_radius = 0.15
-        env.obstacle_rotation_velocity = 30 # rotations per minutes
-        env.obstacle_rotation_velocity = env.obstacle_rotation_velocity/60.*2*np.pi * env.sampling_time
-        env.static_obstacle = True
+        env.obstacle_rotation_velocity = 10 # rotations per minutes
+        env.obstacle_omega = env.obstacle_rotation_velocity / 60. * 2 * np.pi
+        env.obstacle_rotation_velocity_step = env.obstacle_omega * env.sampling_time
+        env.static_obstacle = False
 
         # plant states
 
@@ -54,6 +55,8 @@ class RobotInitializer:
 
         env.x_dot, env.y_dot, env.theta_dot = 0., 0., 0.
         env.x_dot_o, env.y_dot_o, env.theta_dot_o = env.x_dot, env.y_dot, env.theta_dot
+
+        env.obstacle_x_dot, env.obstacle_y_dot = 0., 0.
 
         env.distance_from_destination = np.linalg.norm([env.final_desired_x - env.x, env.final_desired_y - env.y])
         env.distance_from_obstacle = np.linalg.norm([env.obstacle_x_location - env.x, env.obstacle_y_location - env.y])
@@ -93,6 +96,8 @@ class RobotInitializer:
 
         env.x_dot, env.y_dot, env.theta_dot = 0., 0., 0.
         env.x_dot_o, env.y_dot_o, env.theta_dot_o = env.x_dot, env.y_dot, env.theta_dot
+
+        env.obstacle_x_dot, env.obstacle_y_dot = 0., 0.
 
         env.distance_from_destination = np.linalg.norm([env.final_desired_x - env.x, env.final_desired_y - env.y])
         env.distance_from_obstacle = np.linalg.norm([env.obstacle_x_location - env.x, env.obstacle_y_location - env.y])
