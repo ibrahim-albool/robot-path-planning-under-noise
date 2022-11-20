@@ -116,7 +116,9 @@ class RobotControlEngine:
 
         if env.counter == 0:
             if env.include_output_disturbance:
-                env.x_obs_hist.append(self.observer_disturbance([env.x, env.y, env.theta], env.obs_means, env.obs_var))
+                env.x_obs_hist.append(
+                    self.observer_disturbance([env.x, env.y, env.theta, env.x_dot, env.y_dot, env.theta_dot],
+                                              env.obs_means, env.obs_var))
             else:
                 env.x_obs_hist.append([env.x, env.y, env.theta, env.x_dot, env.y_dot, env.theta_dot])
 
@@ -129,9 +131,9 @@ class RobotControlEngine:
                                                                                      env.include_input_disturbance)
         env.x_hist.append([env.x, env.y, env.theta, env.x_dot, env.y_dot, env.theta_dot])
         if env.include_output_disturbance:
-            env.x_obs_hist.append(self.observer_disturbance([env.x, env.y, env.theta], env.obs_means, env.obs_var))
+            env.x_obs_hist.append(self.observer_disturbance(env.x_hist[-1], env.obs_means, env.obs_var))
         else:
-            env.x_obs_hist.append([env.x, env.y, env.theta, env.x_dot, env.y_dot, env.theta_dot])
+            env.x_obs_hist.append(env.x_hist[-1])
         env.x_o, env.y_o, env.theta_o, env.x_dot_o, env.y_dot_o, env.theta_dot_o = env.x_obs_hist[-1]
         env.x_e = env.final_desired_x - env.x_o
         env.y_e = env.final_desired_y - env.y_o
@@ -173,7 +175,7 @@ class RobotControlEngine:
         return x1[0], x2[0], x3[0], x1_dot[0], x2_dot[0], x3_dot[0]
 
     def observer_disturbance(self, x, mean, variance):
-        x = np.array(x).reshape(-1, 3)
+        x = np.array(x).reshape(-1, 6)
         return np.squeeze(x + np.random.normal(mean, variance, x.shape))
 
     def actuators_disturbance(self, u, mean, variance):
@@ -250,7 +252,7 @@ class RobotControlEngine:
 
 
         plt.subplot(323)
-        plt.title('Real Position')
+        plt.title('Observed Position')
         plt.scatter(x_obstacles, y_obstacles, s=0.5, c='r')
         plt.plot(x_obs_hist[:, 0], x_obs_hist[:, 1])
         plt.plot(x_obs_hist[:10, 0], x_obs_hist[:10, 1])

@@ -70,15 +70,15 @@ class RobotInitializer:
         env.u_l = 0
         env.u_r = 0
 
-        env.obs_means = [0, 0, 0]
+        env.obs_means = [0, 0, 0, 0, 0, 0]
         # env.obs_var = [0.03, 0.03, 0.09]
-        env.obs_var = [0.001, 0.001, 0.003]
+        env.obs_var = [0.1, 0.1, 0.05, 0.1, 0.1, 0.05]
         env.inp_means = [0, 0]
-        env.inp_vars = [0.001, 0.001]
+        env.inp_vars = [0.01, 0.01]
         # env.inp_vars = [0.03, 0.03]
 
-        env.include_input_disturbance = False
-        env.include_output_disturbance = False
+        env.include_input_disturbance = True
+        env.include_output_disturbance = True
 
         # history
         env.x_hist = [[env.x, env.y, env.theta, env.x_dot, env.y_dot, env.theta_dot]]
