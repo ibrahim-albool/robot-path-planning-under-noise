@@ -1,6 +1,7 @@
 
 # file1 = open('random_log_3', 'r')
-file1 = open('../../LOG_DIRECTORY/ba7d34-seed0/logs', 'r')
+# file1 = open('../../LOG_DIRECTORY/ba7d34-seed0/logs', 'r')
+file1 = open('../../LOG_DIRECTORY/e6cae4-seed0/logs_trained_with_noise', 'r')
 Lines = file1.readlines()
 file1.close()
 
