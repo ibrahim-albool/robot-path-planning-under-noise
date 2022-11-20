@@ -74,7 +74,7 @@ class RobotInitializer:
         # env.obs_var = [0.03, 0.03, 0.09]
         env.obs_var = [0.1, 0.1, 0.05, 0.1, 0.1, 0.05]
         env.inp_means = [0, 0]
-        env.inp_vars = [0.01, 0.01]
+        env.inp_vars = [0.1, 0.1]
         # env.inp_vars = [0.03, 0.03]
 
         env.include_input_disturbance = True
