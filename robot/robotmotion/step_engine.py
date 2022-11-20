@@ -250,12 +250,19 @@ class RobotControlEngine:
         plt.plot(x_hist[:10, 0], x_hist[:10, 1])
         plt.plot(x_thresh, y_thresh)
 
-
         plt.subplot(323)
         plt.title('Observed Position')
         plt.scatter(x_obstacles, y_obstacles, s=0.5, c='r')
         plt.plot(x_obs_hist[:, 0], x_obs_hist[:, 1])
         plt.plot(x_obs_hist[:10, 0], x_obs_hist[:10, 1])
+        plt.plot(x_thresh, y_thresh)
+
+
+        plt.subplot(325)
+        plt.title('Observed Position Scattered Location')
+        plt.scatter(x_obstacles, y_obstacles, s=0.5, c='r')
+        plt.scatter(x_obs_hist[:, 0], x_obs_hist[:, 1], s=1)
+        plt.scatter(x_obs_hist[:10, 0], x_obs_hist[:10, 1], s=1)
         plt.plot(x_thresh, y_thresh)
 
 
