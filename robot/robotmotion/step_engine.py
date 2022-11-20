@@ -268,15 +268,15 @@ class RobotControlEngine:
 
 
         plt.subplot(322)
-        plt.title('X axis')
+        plt.title('X vs time (Real)')
         plt.plot(x_hist[:, 0])
 
         plt.subplot(324)
-        plt.title('Y axis')
+        plt.title('Y vs time (Real)')
         plt.plot(x_hist[:, 1])
 
         plt.subplot(326)
-        plt.title('Real Angle')
+        plt.title('Angle vs time (Real)')
         plt.plot(x_obs_hist[:, 2])
 
         # plt.figure('Reward')
