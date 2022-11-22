@@ -112,7 +112,7 @@ def eval_policy(model, env=None, episodes=5, max_traj_len=400, verbose=True, vis
             if verbose:
                 print('Return: {:6.2f}'.format(ep_return))
 
-    return np.mean(ep_returns)
+    return np.mean(ep_returns)#,ep_returns
 
 
 def env_factory(dynamics_randomization, verbose=False, **kwargs):

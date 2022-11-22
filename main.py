@@ -1,3 +1,5 @@
+import numpy as np
+
 if __name__ == "__main__":
   import sys, argparse, time, os
   parser = argparse.ArgumentParser()
@@ -25,6 +27,15 @@ if __name__ == "__main__":
     model = torch.load(model)
 
     eval_policy(model, max_traj_len=args.traj_len, visualize=True, verbose=True)
+    # _, returns = eval_policy(model, episodes=1000, max_traj_len=args.traj_len, visualize=True, verbose=True)
+    #
+    # returns = np.array(returns)
+    # success = np.sum(returns > 4500.0)
+    # failure = np.sum(returns < 0.0)
+    # print(success)
+    # print(failure)
+    # print(failure / (success + failure))
+
     exit()
 
   if option == 'robot':
