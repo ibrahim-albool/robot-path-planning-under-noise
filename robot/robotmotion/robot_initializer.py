@@ -35,6 +35,7 @@ class RobotInitializer:
         env.obstacle_location_radius_around_destination = 1.5
         env.obstacle_location_polar_angle_range = 2 * np.pi
         env.obstacle_fatal_zone_radius = 0.15
+        env.obstacle_start_offset = 0.3
         env.obstacle_rotation_velocity = 6 # rotations per minutes
         env.obstacle_rotation_velocity = env.obstacle_rotation_velocity/60.*2*np.pi * env.sampling_time
         env.static_obstacle = True
@@ -145,9 +146,10 @@ class RobotInitializer:
         yaw *= env.starting_location_robot_yaw_range
         r_polar, theta_polar = np.random.random(2)
         r_polar = env.starting_location_sampling_min_radius + r_polar * (
-                env.starting_location_sampling_max_radius - env.starting_location_sampling_min_radius - env.obstacle_fatal_zone_radius * 2)
-        if r_polar >= env.obstacle_location_radius_around_destination - env.obstacle_fatal_zone_radius:
-            r_polar += 2 * env.obstacle_fatal_zone_radius
+                env.starting_location_sampling_max_radius - env.starting_location_sampling_min_radius - (
+                env.obstacle_fatal_zone_radius + env.obstacle_start_offset) * 2)
+        if r_polar >= env.obstacle_location_radius_around_destination - env.obstacle_fatal_zone_radius - env.obstacle_start_offset:
+            r_polar += 2 * (env.obstacle_fatal_zone_radius + env.obstacle_start_offset)
         theta_polar *= env.starting_location_polar_angle_range
         x, y = r_polar * np.cos(theta_polar), r_polar * np.sin(theta_polar)
         return x, y, yaw
