@@ -31,8 +31,8 @@ class RobotControlEngine:
 
 
         # show the plots
-        if done:
-            self.plot_curves()
+        # if done:
+        #     self.plot_curves()
 
 
         return self.get_full_state(), reward, done, {}
